@@ -1,5 +1,22 @@
 import pytest
-from device.registers import has_error, is_ready
+
+from device.registers import (
+    has_error,
+    is_ready,
+    validate_status,
+)
+
+
+@pytest.mark.parametrize("status", [0, 1, 254, 255])
+def test_valid_status(status):
+    validate_status(status)
+
+
+@pytest.mark.parametrize("status", [-1, 256])
+def test_invalid_status(status):
+    with pytest.raises(ValueError):
+        validate_status(status)
+
 
 @pytest.mark.parametrize("status, expected", [
     (0b00000000, False),
@@ -14,6 +31,9 @@ from device.registers import has_error, is_ready
 def test_has_error(status, expected):
     assert has_error(status) == expected
 
-def test_invalid_status():
+
+@pytest.mark.parametrize("status", [-1, 256])
+def test_is_ready_invalid_status(status):
     with pytest.raises(ValueError):
-        is_ready(256)
+        is_ready(status)
+        
