@@ -9,6 +9,8 @@ COMPLETE = 0b00000100
 
 # Edge cases validation
 def validate_status(status: int) -> None:
+    if type(status) is not int:
+        raise TypeError("Register status must be an integer")
     if not 0 <= status <= 255:
         raise ValueError("Invalid register value")
 
