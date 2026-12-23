@@ -1,7 +1,7 @@
 from device.registers import READY, ERROR, is_ready
+from device.interface import DeviceInterface
 
-
-class DeviceSimulator:
+class DeviceSimulator(DeviceInterface):
 
     def __init__(self):
         self._status = READY

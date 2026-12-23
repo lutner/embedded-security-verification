@@ -1,15 +1,11 @@
 from device.simulator import DeviceSimulator
 
 
-def test_initial_status():
-    device = DeviceSimulator()
-
+def test_initial_status(device):
     assert device.read_status() == 0x01
 
 
-def test_device_initially_ready():
-    device = DeviceSimulator()
-
+def test_device_initially_ready(device):
     assert device.is_ready() is True
 
 
@@ -26,8 +22,7 @@ def test_device_independence():
     assert device2.is_ready() is True
 
 
-def test_device_recovery_after_error():
-    device = DeviceSimulator()
+def test_device_recovery_after_error(device):
 
     device.simulate_error()
     assert device.read_status() == 0x02
