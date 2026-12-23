@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.ciphers import (
 
 
 import hashlib
+import hmac
 
 
 class CryptoEngine:
@@ -59,3 +60,24 @@ class CryptoEngine:
         aes = AESGCM(key)
 
         return aes.decrypt(nonce, ciphertext, None)
+    #Adding SHA-256 hashing support to the CryptoEngine class. 
+    #SHA-256 is a widely used cryptographic hash function that produces a 256-bit 
+    #hash value. It is commonly used for data integrity verification and digital 
+    #signatures.
+    def sha256(self, data: bytes) -> bytes:
+        if not isinstance(data, bytes):
+            raise TypeError("Data must be bytes")
+
+        return hashlib.sha256(data).digest()
+    # HMAC (Hash-based Message Authentication Code) is a mechanism 
+    #for verifying the integrity and authenticity of a message. 
+    #It combines a cryptographic hash function with a secret key to produce a 
+    #unique code that can be used to verify the message's integrity.    
+    
+    def hmac_sha256(self, data: bytes, key: bytes) -> bytes:
+        return hmac.new(key, data, hashlib.sha256).digest()
+
+    def verify_hmac(self, data: bytes, key: bytes, tag: bytes) -> bool:
+        expected = self.hmac_sha256(data, key)
+
+        return hmac.compare_digest(expected, tag)
