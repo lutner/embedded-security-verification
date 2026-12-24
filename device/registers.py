@@ -7,6 +7,9 @@ ERROR = 0b00000010
 # Bit 2: Operation is complete
 COMPLETE = 0b00000100
 
+# Bit 3: Device is busy
+BUSY = 0b00001000
+
 # Edge cases validation
 def validate_status(status: int) -> None:
     if type(status) is not int:
@@ -40,3 +43,9 @@ def all_null(status: int) -> bool:
 
     # Check whether all bits are unset
     return status == 0
+# Additional function to check if the device is busy
+def is_busy(status: int) -> bool:
+    validate_status(status)
+    return bool(status & BUSY)
+
+
