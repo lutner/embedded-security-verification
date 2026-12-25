@@ -50,3 +50,29 @@ device = Mock(spec=DeviceInterface)
 
 device.read_status.return_value = 0x08  
 
+def test_polling_timeout():
+
+    device = Mock(spec=DeviceInterface)
+
+    device.read_status.return_value = 0x08
+
+    with pytest.raises(TimeoutError):
+        wait_for_completion(device, timeout=0.5)
+# Testing device when status is always busy and never completes within the timeout period
+def test_polling_timeout_with_busy_status():
+
+    device = Mock(spec=DeviceInterface)
+
+    device.read_status.return_value = 0x08  # Always busy
+
+    with pytest.raises(TimeoutError):
+        wait_for_completion(device, timeout=0.5)
+# when always complete status is returned, the poller should return True immediately without waiting for the timeout
+def test_polling_immediate_completion():
+
+    device = Mock(spec=DeviceInterface)
+
+    device.read_status.return_value = 0x05  # Always complete
+
+    assert wait_for_completion(device, timeout=0.5) is True
+            
