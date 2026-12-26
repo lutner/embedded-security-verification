@@ -1,76 +1,58 @@
-# embedded-security-verification
+# Embedded Security Verification
 
-Python-based verification framework for a simulated embedded security device. The project demonstrates security-focused QA, cryptographic verification, device abstraction, and automated testing without requiring physical hardware.
+A Python and pytest project for testing a simulated embedded device and security software without a physical board. The suite covers device state transitions, cryptographic operations, firmware authentication, key rotation and entropy-source health checks.
 
 ## Architecture
 
+Arrows show which components the tests exercise and which dependencies each component uses. The entropy checks run on sample data independently of key generation.
+
 ```mermaid
 flowchart TD
-    QA["Pytest verification suite"]
+    QA["pytest"]
+    QA --> D["Device tests"]
+    QA --> C["Cryptography and key tests"]
+    QA --> B["Firmware tests"]
+    QA --> R["Randomness tests"]
 
-    subgraph HW["Device simulation and control"]
-        direction TB
-        FIX["Pytest fixtures"]
-        FACT["Device factory"]
-        IF["Device interface"]
-        SIM["Device simulator"]
-        REG["8-bit status registers"]
-        POLL["Polling and timeout handling"]
-        FIX --> FACT
-        FACT --> SIM
-        SIM -. implements .-> IF
-        SIM --> REG
-        POLL --> IF
-        POLL --> REG
-    end
+    D --> F["Fixture and factory"]
+    F --> S["DeviceSimulator"]
+    S -. implements .-> I["DeviceInterface"]
+    D --> P["Poller with mocked device or clock"]
+    P --> I
+    P --> REG["Status register flags"]
+    S --> REG
 
-    subgraph CR["Cryptographic operations and key management"]
-        direction TB
-        KM["Key manager"]
-        KEYS["In-memory AES-256 keys and lifecycle state"]
-        RNG["Python secrets / OS random source"]
-        CE["Crypto engine"]
-        AES["AES block known-answer testing"]
-        GCM["AES-GCM authenticated encryption"]
-        NT["In-memory key and nonce tracking"]
-        HASH["SHA-256 and HMAC-SHA-256"]
-        LIB["Python cryptography library"]
-        KM --> KEYS
-        KM --> RNG
-        KM --> CE
-        CE --> AES
-        CE --> GCM
-        CE --> NT
-        CE --> HASH
-        AES --> LIB
-        GCM --> LIB
-    end
+    C --> K["KeyManager: in-memory AES-256 keys"]
+    K --> E["CryptoEngine"]
+    C --> E
+    E --> A["AES block and AES-GCM with nonce tracking"]
+    E --> H["SHA-256 and HMAC"]
 
-    subgraph BOOT["Firmware authentication"]
-        direction TB
-        SB["Secure boot decision"]
-        MSG["Signed firmware version and payload"]
-        SIG["ECDSA signature verification"]
-        TRUST["Configured trusted public key"]
-        VER["Minimum permitted firmware version"]
-        SB --> MSG
-        SB --> SIG
-        SIG --> TRUST
-        SIG --> LIB
-        SB --> VER
-    end
+    B --> SB["SecureBoot: signed version and firmware"]
+    SB --> SIG["ECDSA verification"]
+    SB --> V["Minimum version policy"]
 
-    QA --> FIX
-    QA --> REG
-    QA --> POLL
-    QA --> CE
-    QA --> KM
-    QA --> SB
-    QA --> SIG
-    QA -. mock device responses .-> IF
+    R --> RS["RandomSource"]
+    RS --> OS["Python secrets"]
+    K --> OS
+    R --> EH["Byte samples: RCT and APT"]
+```
 
-    classDef tests fill:#1d4ed8,color:#fff,stroke:#1e40af
-    class QA tests
+## Running the tests
+
+From the repository root on macOS or Linux, run the following commands.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+For a short demonstration, run the polling, secure boot and entropy tests with individual test names visible.
+
+```bash
+python -m pytest -v test/test_mocking.py test/test_secure_boot.py test/test_entropy_health.py
 ```
 
 ## Verification coverage
@@ -84,13 +66,12 @@ flowchart TD
 | Integrity and authentication | SHA-256, HMAC-SHA-256 and ECDSA verification |
 | Secure boot | Firmware authenticity, signed version metadata and minimum-version checks |
 | Key management | AES-256 generation, key handles, rotation, retirement, deletion and invalid key access |
+| Random byte generation | Output type and length, invalid inputs and a basic two-output comparison |
+| Entropy health checks | Repetition Count Test (RCT), Adaptive Proportion Test (APT), cutoff behavior and invalid input |
 
-## Running the tests
+## Example: two checks on the same samples
 
-```bash
-python -m pip install -r requirements.txt
-python -m pytest -v
-```
+For the eight byte values `[0, 0, 1, 0, 0, 1, 0, 0]`, the longest run of identical bytes is two. RCT passes with a cutoff of five. APT counts the first value, zero, six times in the window. It fails at a cutoff of six. This example shows how a source can produce a frequent value without long consecutive runs.
 
 ## Scope and limitations
 
@@ -102,9 +83,10 @@ This is an educational software simulator, not a production hardware security mo
 - AES-ECB is used only for single-block known-answer verification, not general data encryption.
 - Secure boot models an authentication and minimum-version decision; it does not boot real firmware or implement protected persistent rollback counters.
 - Random key generation uses Python's system-backed `secrets` module, not a physical TRNG.
+- RCT and APT use illustrative cutoffs and finite byte samples. Passing these checks does not establish entropy quality or standards compliance.
 
 ## Next steps
 
-- Random-source interface verification and simulated entropy-source health checks (RCT and APT).
+- Add exact-cutoff and invalid-cutoff cases for APT.
 - Failure injection and recovery scenarios for the key lifecycle.
 - Continuous integration and automated test reporting.
